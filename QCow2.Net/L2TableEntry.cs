@@ -5,6 +5,7 @@ namespace QCow2.Net
     public class L2TableEntry(ulong bits, ImageHeaderV3 imageHeader)
     {
         /// <summary>
+        /// bits1: 
         ///  0 -  8:    Reserved (set to 0)
         /// 
         ///  9 - 55:    Bits 9-55 of the offset into the image file at which the L2
@@ -17,7 +18,6 @@ namespace QCow2.Net
         ///      63:    0 for an L2 table that is unused or requires COW, 1 if its
         ///             refcount is exactly one. This information is only accurate
         ///             in the active L1 table.
-
         /// </summary>
         private ulong _bits = bits;
         private ImageHeaderV3 _imageHeader = imageHeader;
@@ -32,7 +32,7 @@ namespace QCow2.Net
         /// 0 for standard clusters
         /// 1 for compressed clusters
         /// </summary>
-        public bool IsCompressed => (_bits & (1UL << 62)) != 0;
+        public bool IsCompressed => (_bits & Constants.QCow2_Flag_Compressed) != 0;
 
         /// <summary>
         /// 0 for clusters that are unused, compressed or require COW.
@@ -45,7 +45,7 @@ namespace QCow2.Net
         /// implicit refcount of 1 (because of the fixed host = guest
         /// mapping for guest cluster offsets), so this bit should be
         /// </summary>
-        public bool Status => (_bits & (1UL << 63)) != 0;
+        public bool Status => (_bits & Constants.QCow2_Flag_Copied) != 0;
 
         public void Print()
         {

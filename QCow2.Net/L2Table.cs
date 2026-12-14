@@ -16,7 +16,7 @@ namespace QCow2.Net
             _underlyingStream.Seek((long)_offset + offset, SeekOrigin.Begin);
             var bits = _underlyingStream.Read<L2TableEntryBits>(true);
             var entry = new L2TableEntry(bits.Bits, _imageHeader);
-            entry.Print();
+            //entry.Print();
             return entry;
         }
 

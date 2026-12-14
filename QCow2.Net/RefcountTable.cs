@@ -4,7 +4,7 @@ using QCow2.Net.Structures;
 namespace QCow2.Net
 {
     public class RefcountTable
-    {
+    {   
         private RefcountTable()
         {
             
@@ -17,20 +17,20 @@ namespace QCow2.Net
             var table = new RefcountTable();
             table.Entries.Clear();
 
-            var clusterSize = (uint)1U << (int)fileHeader.ClusterBits;
+            var clusterSize = 1U << (int)fileHeader.ClusterBits;
 
             Console.WriteLine($"Cluster Size: {clusterSize} bytes");
 
-            var refcountBits = (uint)1U << (int)fileHeader.RefcountOrder;
+            var refcountBits = 1U << (int)fileHeader.RefcountOrder;
             var refcountBlockEntries = clusterSize * 8 / refcountBits;
 
             source.Seek((long)fileHeader.RefcountTableOffset, SeekOrigin.Begin);
-            for(int i = 0; i < refcountBlockEntries; i++)
-            {
-                var bits = source.Read<ulong>(true);
-                var entry = new RefcountTableEntry(bits);
-                table.Entries.Add(entry);
-            }
+            // for(int i = 0; i < refcountBlockEntries; i++)
+            // {
+            //     var bits = source.Read<ulong>(true);
+            //     var entry = new RefcountTableEntry(bits);
+            //     table.Entries.Add(entry);
+            // }
 
             return table;
         }

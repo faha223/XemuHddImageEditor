@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace QCow2.Net
 {
     public class QCow2Stream : Stream
@@ -32,10 +34,36 @@ namespace QCow2.Net
 
         public override int Read(byte[] buffer, int offset, int count)
         {
-            using var clusterStream = _image.GetClusterStream(Position);
-            int bytesRead = clusterStream.Read(buffer, offset, count);
-            Position += bytesRead;
-            return bytesRead;
+            try
+            {
+                ArgumentNullException.ThrowIfNull(buffer);
+                if (offset < 0)
+                    throw new ArgumentOutOfRangeException(nameof(offset), "Offset cannot be negative.");
+                if(count < 0)
+                    throw new ArgumentOutOfRangeException(nameof(count), "Count cannot be negative.");
+                if(offset + count > buffer.Length)
+                    throw new ArgumentException("The sum of offset and count is greater than the buffer length.");
+                if(count == 0)
+                    return 0;
+                if(Position < 0)
+                    throw new IOException("Position is before the beginning of the stream.");
+                if(Position > Length)
+                    throw new IOException("Position is beyond the end of the stream.");
+                    
+                if(Position >= Length)
+                    return 0;
+                    
+                Debug.WriteLine($"Reading {count} bytes from position {Position}.");
+                using var clusterStream = _image.GetClusterStream(Position);
+                int bytesRead = clusterStream.Read(buffer, offset, count);
+                Position += bytesRead;
+                return bytesRead;
+            }
+            catch(Exception ex)
+            {
+                Debug.WriteLine("[QCow2Stream][Read] An error occurred while reading from QCow2Stream: {ex.Message}");
+                throw;
+            }
         }
 
         public override long Seek(long offset, SeekOrigin origin)
@@ -48,6 +76,7 @@ namespace QCow2.Net
                 SeekOrigin.End => Math.Clamp(Length + offset, 0, Length),
                 // new position is equal to the current position plus the offset, clamped to the interval [0, Size]
                 SeekOrigin.Current => Math.Clamp(Position + offset, 0, Length),
+                // If the origin is not recognized, throw an exception
                 _ => throw new ArgumentException("Invalid SeekOrigin", nameof(origin))
             };
             return Position;
@@ -56,12 +85,13 @@ namespace QCow2.Net
         public override void SetLength(long value)
         {
             // Length cannot be changed as it is determined by the image header
+            throw new NotSupportedException("Cannot set length of QCow2Stream. Length is determined by the image header.");
         }
 
         public override void Write(byte[] buffer, int offset, int count)
         {
             // Writing is not implemented at this time
-            throw new NotImplementedException();
+            throw new NotImplementedException("Writing to a QCow2Stream is not supported at this time.");
         }
     }
 }

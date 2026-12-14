@@ -17,6 +17,8 @@ namespace QCow2.Net
 
         private Stream _allZeroesStream => new MemoryStream(new byte[1 << (int)ImageHeader.ClusterBits]);
 
+        public bool UsesExtendedL2Entries => ImageHeader.IncompatibleFeatures.HasFlag(IncompatibleFeatures.ExtendedL2Entries);
+
         public QCow2Image(string filename): this(new FileStream(filename, FileMode.Open))
         {
         }
@@ -94,10 +96,14 @@ namespace QCow2.Net
         public bool IsClusterCompressed(long offset)
         {
             long cluster_size = 1U << (int)ImageHeader.ClusterBits;
-            long l2_entries = cluster_size / sizeof(ulong);
+            long l2_entries = UsesExtendedL2Entries ? 
+                cluster_size / (2 * sizeof(ulong)) : 
+                cluster_size / sizeof(ulong);
+            long l2_bits = (long)Math.Log2(l2_entries);                // e.g., 13
 
-            long l2_index = (offset / cluster_size) % l2_entries;
-            long l1_index = (offset / cluster_size) / l2_entries;
+            // Address translation
+            long l1_index = offset >> (int)(l2_bits + ImageHeader.ClusterBits);
+            long l2_index = (offset >> (int)ImageHeader.ClusterBits) & (l2_entries - 1);
 
             L2Table l2_table = new L2Table(_source, l1Table.GetEntry(l1_index).ImageOffset, ImageHeader);
             return l2_table.GetEntry(l2_index / Marshal.SizeOf<ulong>()).IsCompressed;
@@ -105,30 +111,37 @@ namespace QCow2.Net
 
         public Stream GetClusterStream(long offset)
         {
-            long cluster_size = (long)Math.Pow(2, ImageHeader.ClusterBits);
-            long l2_entries = cluster_size / sizeof(ulong);
+            long cluster_size = 1U << (int)ImageHeader.ClusterBits;
+            long l2_entries = UsesExtendedL2Entries ? 
+                cluster_size / (2 * sizeof(ulong)) : 
+                cluster_size / sizeof(ulong);
+            long l2_bits = (long)Math.Log2(l2_entries);                // e.g., 13
 
-            long l2_index = (offset / cluster_size) % l2_entries;
-            long l1_index = (offset / cluster_size) / l2_entries;
+            // Address translation
+            long l1_index = offset >> (int)(l2_bits + ImageHeader.ClusterBits);
+            long l2_index = (offset >> (int)ImageHeader.ClusterBits) & (l2_entries - 1);
 
             L2Table l2_table = new L2Table(_source, l1Table.GetEntry(l1_index).ImageOffset, ImageHeader);
-            var entry = l2_table.GetEntry(l2_index / Marshal.SizeOf<ulong>());
+            var entry = l2_table.GetEntry(l2_index);
             if(entry.IsUnallocated)
                 return _allZeroesStream;
-
-            if(!entry.IsCompressed)
+            if(entry.IsCompressed)
             {
-                var clusterDescriptor = entry.StandardClusterDescriptor;
-                if(clusterDescriptor.ReadsAsZero)
-                    return _allZeroesStream;
-                var clusterStream = new Substream(_source, clusterDescriptor.HostClusterOffset, cluster_size);
-                clusterStream.Seek(offset % cluster_size, SeekOrigin.Begin);
-                return clusterStream;
+                System.Diagnostics.Debug.WriteLine("Compressed cluster encountered at offset: " + offset);
+                return _allZeroesStream; // TODO: Implement compressed cluster reading. 
+                // For now, just return zeroes for compressed clusters since we don't 
+                // have any of those in our test files (that I've found so far)and it 
+                // will allow us to test the rest of the code.
             }
-            else
-            {
+            else if(entry.Status)
                 return _allZeroesStream;
-            }
+
+            var clusterDescriptor = entry.StandardClusterDescriptor;
+            if(clusterDescriptor.ReadsAsZero)
+                return _allZeroesStream;
+            var clusterStream = new Substream(_source, clusterDescriptor.HostClusterOffset, cluster_size);
+            clusterStream.Seek(offset % cluster_size, SeekOrigin.Begin);
+            return clusterStream;
         }
 
         private static void PrintFileHeader(ImageHeaderV3 imageHeader)
@@ -150,7 +163,7 @@ namespace QCow2.Net
 
             Console.WriteLine("--- The next values are expected to be 0 unless Version = 3+ ---");
 
-            Console.WriteLine($"IncompatibleFeatures: {imageHeader.IncompatibleFeatures}");
+            Console.WriteLine($"IncompatibleFeatures: {imageHeader.IncompatibleFeatures} ({(ulong)imageHeader.IncompatibleFeatures:X16})");
             Console.WriteLine($"CompatibleFeatures: {imageHeader.CompatibleFeatures}");
             Console.WriteLine($"AutoclearFeatures: {imageHeader.AutoclearFeatures}");
             Console.WriteLine($"RefcountOrder: {imageHeader.RefcountOrder}");

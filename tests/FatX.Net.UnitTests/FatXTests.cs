@@ -10,12 +10,12 @@ namespace FatX.Net.UnitTests;
 public class FatXTests
 {
     [Fact]
-    /// <summary> This function generates an empty Xemu HDD image, initializes each partition, and verifies 
+    /// <summary> This function generates an empty Xemu HDD image, initializes each partition, and verifies
     /// that each partition contains no files or subdirectories. </summary>
     public async Task TestGenerateEmptyXemuHddImage()
     {
         string testImagePath = nameof(TestGenerateEmptyXemuHddImage) + ".img";
-	    TestData.GenerateTestImage(testImagePath);
+        TestData.GenerateTestImage(testImagePath);
         using var fileStream = new FileStream(testImagePath, FileMode.Open, FileAccess.ReadWrite);
         Dictionary<char, Filesystem> partitions = [];
         List<(char, long, long)> partitionInfo = [
@@ -47,7 +47,7 @@ public class FatXTests
     }
 
     [Fact]
-    /// <summary> This function creates a subdirectory in the root directory of the C partition and verifies 
+    /// <summary> This function creates a subdirectory in the root directory of the C partition and verifies
     /// that the subdirectory is created correctly. </summary>
     public async Task TestCreateSubdirectory()
     {
@@ -62,7 +62,7 @@ public class FatXTests
         {
             // Open the file for writing the new subdirectory to the filesystem
             var partitionForWrite = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);
-            
+
             partitionForWrite.Init();
 
             var rootDirectory = await partitionForWrite.GetRootDirectory();
@@ -75,7 +75,7 @@ public class FatXTests
         using (var fileStream = new FileStream(testImagePath, FileMode.Open, FileAccess.ReadWrite))
         {
             // Open the file fresh for reading
-            var partitionForRead = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);        
+            var partitionForRead = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);
             partitionForRead.Init();
 
             // Get the Root directory
@@ -104,7 +104,7 @@ public class FatXTests
         using (var fileStream = new FileStream(testImagePath, FileMode.Open, FileAccess.ReadWrite))
         {
             // Open the file fresh for reading
-            var partitionForRead = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);        
+            var partitionForRead = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);
             partitionForRead.Init();
 
             var rootDirectory = await partitionForRead.GetRootDirectory();
@@ -130,8 +130,8 @@ public class FatXTests
             Assert.Empty(testSubdir3.Subdirectories);
 
             // The three subdirectories should be allocated to different clusters
-            Assert.NotEqual(testSubdir.Cluster, testSubdir2.Cluster); 
-            Assert.NotEqual(testSubdir2.Cluster, testSubdir3.Cluster); 
+            Assert.NotEqual(testSubdir.Cluster, testSubdir2.Cluster);
+            Assert.NotEqual(testSubdir2.Cluster, testSubdir3.Cluster);
         }
 
         // Delete the test image
@@ -151,7 +151,7 @@ public class FatXTests
         {
             // Open the file for writing the new file to the filesystem
             var partitionForWrite = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);
-            
+
             partitionForWrite.Init();
 
             var rootDirectory = await partitionForWrite.GetRootDirectory();
@@ -165,7 +165,7 @@ public class FatXTests
         using (var fileStream = new FileStream(testImagePath, FileMode.Open, FileAccess.ReadWrite))
         {
             // Open the file fresh for reading
-            var partitionForRead = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);        
+            var partitionForRead = new Filesystem(fileStream, 'C', Constants.CPartitionOffset, Constants.CPartitionSize);
             partitionForRead.Init();
 
             var rootDirectory = await partitionForRead.GetRootDirectory();

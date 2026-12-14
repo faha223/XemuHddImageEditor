@@ -26,11 +26,11 @@ namespace InteropHelpers
 
         public override int Read(byte[] buffer, int offset, int count)
         {
-            count = (int)Math.Min(count, Length - Position); // Do not attempt to read past the end of the stream
+            var trueCount = (int)Math.Min(count, Length - Position); // Do not attempt to read past the end of the stream
             lock(UnderlyingStream)
             {
                 UnderlyingStream.Seek(Offset + Position, SeekOrigin.Begin);
-                int bytesRead = UnderlyingStream.Read(buffer, offset, count);
+                int bytesRead = UnderlyingStream.Read(buffer, offset, trueCount);
                 Position += bytesRead;
                 return bytesRead;
             }
